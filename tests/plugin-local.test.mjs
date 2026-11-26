@@ -185,17 +185,22 @@ test("default dependency follow-up uses ci with a lockfile and install when undo
   assert.equal((await f.run("undo")).nextCommand, "npm install --include=dev");
 });
 
-test("prune removes old unprotected candidates and preserves cache, jobs and latest source", async (t) => {
+test("prune removes old unprotected candidates and abandoned builds while preserving cache, jobs and latest source", async (t) => {
   const f = await localFixture(t);
   const first = await f.run("install", await f.version());
   const second = await f.run("update", await f.version("2.0.0"));
   const latest = await f.run("update", await f.version("3.0.0"));
   await write(path.join(f.state, "cache/npm/keep.txt"), "cache");
+  const abandoned = path.join(f.state, "workspaces", latest.release);
+  await write(path.join(abandoned, "app/.next/cache/artifact"), "interrupted build");
   const preview = await f.run("prune", "--keep", "1", "--dry-run");
   assert.ok(preview.remove.includes(path.join(f.state, "releases", first.release)));
+  assert.ok(preview.remove.includes(abandoned));
+  await fs.access(abandoned);
   await fs.access(path.join(f.state, "releases", first.release));
   await f.run("prune", "--keep", "1");
   for (const old of [first, second]) await assert.rejects(fs.access(path.join(f.state, "releases", old.release)), { code: "ENOENT" });
+  await assert.rejects(fs.access(abandoned), { code: "ENOENT" });
   await fs.access(path.join(f.state, "releases", latest.release));
   assert.equal(await fs.readFile(path.join(f.state, "cache/npm/keep.txt"), "utf8"), "cache");
   assert.equal((await fs.readdir(path.join(f.state, "jobs"))).length, 3);

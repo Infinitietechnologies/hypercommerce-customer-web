@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fixture, write, exec } from "./helpers/plugin-fixture.mjs";
-import { restoreFile, missingSourceDirectories, pruneSourceDirectories } from "../scripts/plugin-system/source-state.mjs";
+import { blobPath, restoreFile, missingSourceDirectories, pruneSourceDirectories } from "../scripts/plugin-system/source-state.mjs";
 
 async function setup(t, profile) {
   const f = await fixture(t, profile);
@@ -34,6 +34,51 @@ test("simple install discovers packages, applies them, and skips unchanged packa
   assert.deepEqual(await f.registry(), before);
   assert.equal((await fs.readdir(path.join(f.state, "operations"))).length, 1);
   assert.equal((await f.simple("revert")).status, "reverted");
+});
+
+test("local installs retain source backups and discard the whole build workspace", async (t) => {
+  const f = await setup(t);
+  await f.input();
+  const external = path.join(f.temporary, "external-dependency");
+  await write(path.join(external, "sentinel.txt"), "external");
+  await write(path.join(f.root, ".next/keep.txt"), "checkout build");
+  await write(path.join(f.state, "cache/npm/keep.txt"), "shared cache");
+  await write(path.join(f.root, "scripts/build.mjs"), `
+    import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+    for (const directory of ["node_modules", ".next/cache", "out", "custom-build"]) {
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(directory + "/artifact", "build output");
+    }
+    symlinkSync(${JSON.stringify(external)}, "node_modules/external", "junction");
+  `);
+  await f.simple("install");
+  const { latestRelease } = await f.registry();
+  const releaseDirectory = path.join(f.state, "releases", latestRelease);
+  assert.deepEqual(await fs.readdir(releaseDirectory), ["release.json"]);
+  assert.deepEqual(await fs.readdir(path.join(f.state, "workspaces")), []);
+  assert.equal(await fs.readFile(path.join(external, "sentinel.txt"), "utf8"), "external");
+  assert.equal(await fs.readFile(path.join(f.root, ".next/keep.txt"), "utf8"), "checkout build");
+  assert.equal(await fs.readFile(path.join(f.state, "cache/npm/keep.txt"), "utf8"), "shared cache");
+  await assert.rejects(f.run("activate", "--release", latestRelease), /contains local source changes only/);
+  assert.equal((await f.registry()).activeRelease, null);
+
+  await f.simple("uninstall");
+  assert.deepEqual(await fs.readdir(path.join(f.state, "workspaces")), []);
+  await f.simple("revert");
+  await fs.access(f.route("sample"));
+});
+
+test("a source-only candidate cannot be applied from a damaged backup", async (t) => {
+  const f = await setup(t);
+  await f.input();
+  await f.simple("install");
+  const { latestRelease } = await f.registry();
+  const release = JSON.parse(await fs.readFile(path.join(f.state, "releases", latestRelease, "release.json"), "utf8"));
+  await f.simple("revert");
+  const route = release.sourceChanges.files["src/pages/sample/index.tsx"];
+  await fs.appendFile(blobPath(f.state, route.after.hash), "corrupted");
+  await assert.rejects(f.run("apply", "--release", latestRelease, "--dry-run"), /Candidate source backup is damaged/);
+  await assert.rejects(fs.access(f.route("sample")), { code: "ENOENT" });
 });
 
 test("only the latest batch reverts; earlier plugins and unrelated changes survive repeated revert and undo", async (t) => {
@@ -107,9 +152,11 @@ test("a failed candidate preserves the last successful operation and leaves new 
   const f = await setup(t);
   await f.input("first"); await f.simple("install");
   const before = await f.registry();
-  await f.input("second"); f.environment.FAIL_BUILD = "1";
+  await f.input("second");
+  await write(path.join(f.root, "scripts/build.mjs"), 'import { mkdirSync } from "node:fs"; mkdirSync(".next/cache", { recursive: true }); process.exit(7);');
   await assert.rejects(f.simple("install"), /Command failed/);
   assert.deepEqual(await f.registry(), before);
+  assert.deepEqual(await fs.readdir(path.join(f.state, "workspaces")), []);
   await assert.rejects(fs.access(f.route("second")), { code: "ENOENT" });
   await f.simple("revert");
   await assert.rejects(fs.access(f.route("first")), { code: "ENOENT" });
@@ -180,11 +227,13 @@ test("a changed disabled package runs its update instructions and is enabled", a
   const instructions = JSON.parse(await fs.readFile(path.join(input, "instructions.json"), "utf8"));
   instructions.steps.splice(1, 0, { id: "update-hook", phase: "integrate", action: "command.run", with: { commandId: "host.updated" }, when: { operation: "update" } });
   await write(path.join(input, "instructions.json"), instructions);
-  f.config.commands["host.updated"] = { executable: "node", args: ["-e", "require('fs').writeFileSync('updated.txt','update ran')"] };
+  f.config.commands["host.updated"] = { executable: "node", args: ["-e", "process.stdout.write('update ran\\n')"] };
   await write(path.join(f.root, "plugin-host.json"), f.config);
-  const result = await f.simple("install"); assert.equal(result.updated, 1); assert.equal(result.enabled, 1);
+  const { stdout } = await f.raw("install-all", "--json");
+  assert.match(stdout, /^update ran$/m);
+  const result = JSON.parse(stdout.slice(stdout.lastIndexOf("\n{\n") + 1));
+  assert.equal(result.updated, 1); assert.equal(result.enabled, 1);
   const registry = await f.registry(); assert.equal(registry.plugins.sample.version, "2.0.0");
-  assert.equal(await fs.readFile(path.join(f.state, "releases", registry.latestRelease, "app/updated.txt"), "utf8"), "update ran");
 });
 
 test("root dependency changes synchronize automatically and revert preserves an absent lockfile", async (t) => {
@@ -320,6 +369,47 @@ test("prune retains the single revert point's full registry and source dependenc
   await f.simple("revert"); await f.run("prune", "--keep", "0");
   assert.equal((await f.simple("revert")).status, "nothing-to-revert");
   await fs.access(f.route("first"));
+});
+
+test("prune can discard legacy local builds and preserve detailed candidates and revert", async (t) => {
+  const f = await setup(t);
+  const input = await f.input("first");
+  const detailed = await f.run("install", input);
+  await f.simple("install");
+  const { latestRelease } = await f.registry();
+  const releaseFile = path.join(f.state, "releases", latestRelease, "release.json");
+  const legacy = JSON.parse(await fs.readFile(releaseFile, "utf8"));
+  legacy.directory = `releases/${latestRelease}/app`;
+  const workspace = path.join(f.state, legacy.directory);
+  for (const [name, { after }] of Object.entries(legacy.sourceChanges.files)) await restoreFile(workspace, name, after, f.state);
+  await write(path.join(workspace, ".next/cache/artifact"), "legacy build");
+  await write(releaseFile, legacy);
+
+  await f.input("second");
+  await f.simple("install");
+  assert.ok(!(await f.run("prune", "--dry-run")).remove.includes(workspace));
+  const route = "src/pages/first/index.tsx";
+  await fs.appendFile(path.join(workspace, route), "// Local edit");
+  await assert.rejects(f.run("prune", "--compact-local"), /locally modified/);
+  await fs.access(workspace);
+  await restoreFile(workspace, route, legacy.sourceChanges.files[route].after, f.state);
+
+  const preview = await f.run("prune", "--compact-local", "--dry-run");
+  assert.ok(preview.remove.includes(workspace));
+  assert.deepEqual(preview.compact, [latestRelease]);
+  await fs.access(workspace);
+  await f.run("prune", "--compact-local");
+  await assert.rejects(fs.access(workspace), { code: "ENOENT" });
+  await fs.access(path.join(detailed.directory, "built-mode.txt"));
+  assert.equal(JSON.parse(await fs.readFile(releaseFile, "utf8")).directory, null);
+  // A retry also removes leftover files when metadata was already converted.
+  await write(path.join(workspace, "leftover.txt"), "interrupted cleanup");
+  await f.run("prune", "--compact-local");
+  await assert.rejects(fs.access(workspace), { code: "ENOENT" });
+  await f.simple("revert");
+  assert.equal((await f.registry()).latestRelease, latestRelease);
+  await fs.access(f.route("first"));
+  await assert.rejects(fs.access(f.route("second")), { code: "ENOENT" });
 });
 
 test("later detailed mutations cannot make revert cross newer work", async (t) => {

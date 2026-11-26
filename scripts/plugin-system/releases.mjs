@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { fs, path, exists, readJson, writeJson, inside, identifier, treeHash, hashFile, hashValue, copyTree, acquireHostLock, execute } from "./io.mjs";
+import { fs, path, exists, readJson, writeJson, inside, canonicalPath, removeStatePath, identifier, treeHash, hashFile, hashValue, copyTree, acquireHostLock, execute } from "./io.mjs";
 import { readPlugin, describePlan, deferredChecks } from "./plan.mjs";
 import { integrate } from "./workflow.mjs";
 import { requireSettledLocalState, restoreCandidateBaseline } from "./source-state.mjs";
@@ -100,9 +100,24 @@ async function recordDeploymentFailure(host, error) {
   await writeJson(inside(host.stateRoot, "registry.json"), registry);
 }
 
+export async function verifyCandidateOwnership(host, release) {
+  if (release.directory === null) return;
+  const directory = inside(host.stateRoot, release.directory);
+  for (const [file, ownership] of Object.entries(release.owned || {})) {
+    if (!ownership.hash) continue;
+    const installed = inside(directory, ownership.file || file);
+    const currentHash = !await exists(installed) ? null : ownership.namespace
+      ? hashValue((await readJson(installed))[ownership.namespace]) : await hashFile(installed);
+    if (currentHash !== ownership.hash) {
+      throw new Error(`Installed artifact was locally modified: ${file}. Preserve that customization before preparing another release.`);
+    }
+  }
+}
+
 export async function applyChange(host, operation, targets, options, signal) {
   const unlock = await acquireHostLock(host);
   const id = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 8)}`;
+  const workspace = options.localOnly ? `workspaces/${id}` : null;
   const jobFile = inside(host.stateRoot, `jobs/${id}.json`);
   const job = { id, operation, profile: host.profile, status: "running", startedAt: Date.now(), steps: [], deferredChecks };
   const record = () => writeJson(jobFile, job);
@@ -113,17 +128,7 @@ export async function applyChange(host, operation, targets, options, signal) {
     const previous = baseRelease ? await readRelease(host, baseRelease) : null;
     const basePlugins = options.fromLocal ? previous?.plugins || {} : registry.plugins;
     const change = await resolveChange(host, operation, targets, basePlugins);
-    if (previous) {
-      for (const [file, ownership] of Object.entries(previous.owned || {})) {
-        if (!ownership.hash) continue;
-        const installed = inside(inside(host.stateRoot, previous.directory), ownership.file || file);
-        const currentHash = !await exists(installed) ? null : ownership.namespace
-          ? hashValue((await readJson(installed))[ownership.namespace]) : await hashFile(installed);
-        if (currentHash !== ownership.hash) {
-          throw new Error(`Installed artifact was locally modified: ${file}. Preserve that customization before preparing another release.`);
-        }
-      }
-    }
+    if (previous) await verifyCandidateOwnership(host, previous);
     for (const plugin of change.incoming) {
       const enabled = change.plugins[plugin.manifest.id].enabled;
       change.plugins[plugin.manifest.id] = { ...await snapshot(host, plugin), enabled };
@@ -139,14 +144,30 @@ export async function applyChange(host, operation, targets, options, signal) {
       }
     }
     job.plugins = Object.values(change.plugins).map(({ id: pluginId, version, enabled: isEnabled }) => ({ id: pluginId, version, enabled: isEnabled }));
-    job.directory = `releases/${id}/app`;
+    job.directory = `${workspace || `releases/${id}`}/app`;
     await record();
     const cwd = inside(host.stateRoot, job.directory);
+    if (workspace && path.relative(cwd, await canonicalPath(cwd))) throw new Error("Linked build workspace paths are unsupported.");
     options.onProgress?.("Preparing an isolated copy of the app");
-    await copyTree(host.root, cwd, hostExclusions);
-    await restoreCandidateBaseline(host, cwd, registry);
-    const generated = await integrate(host, cwd, enabled, operation, job, signal, record, options.onProgress);
-    const release = { id, directory: job.directory, profile: host.profile, createdAt: new Date().toISOString(), plugins: change.plugins,
+    let generated;
+    let preparationError;
+    try {
+      await copyTree(host.root, cwd, hostExclusions);
+      await restoreCandidateBaseline(host, cwd, registry);
+      generated = await integrate(host, cwd, enabled, operation, job, signal, record, options.onProgress);
+    } catch (error) {
+      preparationError = error;
+      throw error;
+    } finally {
+      if (workspace) {
+        options.onProgress?.("Removing the temporary build workspace");
+        await removeStatePath(host.stateRoot, workspace).catch((error) => {
+          if (!preparationError) throw error;
+          preparationError.message += `\nTemporary build cleanup failed: ${error.message}`;
+        });
+      }
+    }
+    const release = { id, directory: workspace ? null : job.directory, profile: host.profile, createdAt: new Date().toISOString(), plugins: change.plugins,
       publicConfigurationHash: publicConfigurationHash(host, enabled), ...generated, deferredChecks };
     await writeJson(inside(host.stateRoot, `releases/${id}/release.json`), release);
     // Commit the prepared release first, so a failed deployment can still be retried.
@@ -164,7 +185,7 @@ export async function applyChange(host, operation, targets, options, signal) {
       await writeJson(inside(host.stateRoot, "registry.json"), nextRegistry);
       job.status = "activated";
     }
-    return { release: id, directory: cwd, status: job.status, plugins: job.plugins, deferredChecks };
+    return { release: id, directory: release.directory && cwd, status: job.status, plugins: job.plugins, deferredChecks };
   } catch (error) {
     job.status = "failed"; job.error = error.message;
     await recordDeploymentFailure(host, error);
@@ -187,40 +208,44 @@ export async function readAppliedRelease(host, registry) {
 }
 
 export async function selectRelease(host, operation, id, options, signal) {
-  const release = await readRelease(host, id);
-  const registry = await readRegistry(host);
-  if (release.profile !== host.profile) throw new Error(`Select --profile ${release.profile} for this release.`);
-  if (options.dryRun) return { operation, release: id, directory: inside(host.stateRoot, release.directory), profile: release.profile, deferredChecks };
-  const unlock = await acquireHostLock(host);
-  const jobId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 8)}`;
-  const jobFile = inside(host.stateRoot, `jobs/${jobId}.json`);
-  const job = { id: jobId, operation, release: id, profile: host.profile, status: "running", startedAt: Date.now(), deferredChecks };
+  const activating = options.activate || operation === "activate";
+  const unlock = options.dryRun ? null : await acquireHostLock(host);
   try {
-    await writeJson(jobFile, job);
+    const release = await readRelease(host, id);
     const current = await readRegistry(host);
-    requireSettledLocalState(current, host);
-    if (options.activate || operation === "activate") {
-      const previous = current.activeRelease ? await readRelease(host, current.activeRelease) : null;
-      await activate(host, release, previous, signal);
-      current.activeRelease = id;
-      current.lastKnownActiveRelease = id;
-      current.deploymentState = "active";
-      delete current.activationError;
+    if (release.profile !== host.profile) throw new Error(`Select --profile ${release.profile} for this release.`);
+    if (activating && release.directory === null) throw new Error("This release contains local source changes only. Prepare a deployable release with the detailed install or update command before activation.");
+    if (options.dryRun) return { operation, release: id, directory: release.directory && inside(host.stateRoot, release.directory), profile: release.profile, deferredChecks };
+    const previousRelease = current.latestRelease;
+    const jobId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 8)}`;
+    const jobFile = inside(host.stateRoot, `jobs/${jobId}.json`);
+    const job = { id: jobId, operation, release: id, profile: host.profile, status: "running", startedAt: Date.now(), deferredChecks };
+    try {
+      await writeJson(jobFile, job);
+      requireSettledLocalState(current, host);
+      if (activating) {
+        const previous = current.activeRelease ? await readRelease(host, current.activeRelease) : null;
+        await activate(host, release, previous, signal);
+        current.activeRelease = id;
+        current.lastKnownActiveRelease = id;
+        current.deploymentState = "active";
+        delete current.activationError;
+      }
+      current.plugins = release.plugins;
+      current.latestRelease = id;
+      current.history.push({ id, operation, at: new Date().toISOString() });
+      await writeJson(inside(host.stateRoot, "registry.json"), current);
+      job.status = activating ? "activated" : "prepared";
+      return { release: id, previous: previousRelease, status: job.status, deferredChecks };
+    } catch (error) {
+      job.status = "failed"; job.error = error.message;
+      await recordDeploymentFailure(host, error);
+      throw error;
+    } finally {
+      job.durationMs = Date.now() - job.startedAt;
+      await writeJson(jobFile, job);
     }
-    current.plugins = release.plugins;
-    current.latestRelease = id;
-    current.history.push({ id, operation, at: new Date().toISOString() });
-    await writeJson(inside(host.stateRoot, "registry.json"), current);
-    job.status = options.activate || operation === "activate" ? "activated" : "prepared";
-    return { release: id, previous: registry.latestRelease, status: job.status, deferredChecks };
-  } catch (error) {
-    job.status = "failed"; job.error = error.message;
-    await recordDeploymentFailure(host, error);
-    throw error;
-  } finally {
-    job.durationMs = Date.now() - job.startedAt;
-    try { await writeJson(jobFile, job); } finally { await unlock(); }
-  }
+  } finally { await unlock?.(); }
 }
 
 export async function planChange(host, operation, targets, options = {}) {

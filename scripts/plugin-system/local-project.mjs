@@ -29,8 +29,12 @@ async function planApply(host, id, registry) {
     const previous = local.files[name];
     const incoming = release.sourceChanges.files[name];
     if (incoming) {
-      const candidate = await snapshotFile(inside(host.stateRoot, release.directory), name, host.stateRoot, false);
-      if (!sameFileState(candidate, incoming.after)) throw new Error(`Prepared candidate source was modified: ${name}`);
+      if (release.directory === null) {
+        if (incoming.after.hash && await hashFile(blobPath(host.stateRoot, incoming.after.hash)) !== incoming.after.hash) throw new Error(`Candidate source backup is damaged: ${name}`);
+      } else {
+        const candidate = await snapshotFile(inside(host.stateRoot, release.directory), name, host.stateRoot, false);
+        if (!sameFileState(candidate, incoming.after)) throw new Error(`Prepared candidate source was modified: ${name}`);
+      }
     }
     if (previous && incoming && !sameFileState(previous.original, incoming.before)) throw new Error(`Candidate baseline does not match the locally applied source: ${name}`);
     const expected = previous?.applied || incoming.before;

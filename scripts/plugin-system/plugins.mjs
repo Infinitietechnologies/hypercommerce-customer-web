@@ -28,7 +28,7 @@ Usage: npm run plugins -- <command> [directories or IDs] [options]
   uninstall <IDs...>        Remove contributions while retaining package history
   apply --release <ID>      Apply a prepared candidate's source changes locally
   undo                     Undo the last local apply or recover a pending apply
-  prune --keep <N>          Remove unprotected old state artifacts (default 3)
+  prune --keep <N>          Remove unprotected old state and abandoned workspaces
   activate --release <ID>   Activate a prepared release using a host command
   rollback --release <ID>   Select a previous prepared release
   list                     List locally applied plugins (use --json for structured output)
@@ -43,7 +43,8 @@ Options:
   --root <directory>        Host project (defaults to this script's project)
   --state-dir <directory>   Release storage outside the host source tree
   --release <ID>            Release selected by apply, activate or rollback
-  --keep <N>                Recent candidates/local transactions retained by prune
+  --keep <N>                Recent candidates/local transactions retained by prune (default 3)
+  --compact-local           Also discard old local build workspaces while keeping source recovery
   --help, -h               Show this help
 
 To select a specific input folder, use npm run plugins:install -- ./plugins/<folder>.
@@ -66,6 +67,7 @@ function parse(args) {
     else if (argument === "--json") options.json = true;
     else if (argument === "--text") options.text = true;
     else if (argument === "--activate") options.activate = true;
+    else if (argument === "--compact-local") options.compactLocal = true;
     else if (Object.hasOwn(values, argument)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new Error(`${argument} requires a value.`);

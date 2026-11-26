@@ -20,7 +20,19 @@ npm run plugins:revert
 - `plugins:revert` restores the state before the most recent successful install or uninstall and consumes that revert point. Dry runs and unchanged installs preserve the point. Add `--dry-run` to preview any of these operations.
 - `npm run plugins -- status` shows the selected profile and external state directory. Add `--json` after the npm separator for structured output.
 
-The installer runs the existing `npm run build` in an isolated candidate before applying changes to the checkout. It uses `pages-export` by default and `pages-server` when `NEXT_PUBLIC_SSR=true`. Use `--profile pages-export` or `--profile pages-server` to select a profile explicitly. Keep the adjacent `<storefront>-plugin-state` directory for updates and recovery. Plugin installation is local. Publish an installed feature through the storefront's normal deployment workflow.
+The installer runs the existing `npm run build` in a temporary working copy before applying changes to the checkout. It uses `pages-export` by default and `pages-server` when `NEXT_PUBLIC_SSR=true`. Use `--profile pages-export` or `--profile pages-server` to select a profile explicitly. Keep the adjacent `<storefront>-plugin-state` directory for updates and recovery. Plugin installation is local. Publish an installed feature through the storefront's normal deployment workflow.
+
+Local installs and uninstalls discard the working copy after the build. The installer saves the tracked source changes needed for revert, including `package.json` and `package-lock.json` when they change. Use the detailed `install` or `update` command to keep a build available for `activate`.
+
+### Reclaim storage from older local builds
+
+Run this preview to see which old state and local build copies can be removed.
+
+```sh
+npm run plugins -- prune --keep 0 --compact-local --dry-run
+```
+
+Omit `--dry-run` to apply the cleanup. `--compact-local` removes saved local build copies while preserving the source backups needed for the current revert point. `--keep 0` removes unprotected history. Active builds and the shared npm cache remain available.
 
 ## Author a package
 

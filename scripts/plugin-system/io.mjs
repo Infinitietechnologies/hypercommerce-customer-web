@@ -64,6 +64,15 @@ export async function canonicalPath(file) {
   }
 }
 
+export async function removeStatePath(root, name) {
+  const target = inside(root, name);
+  if (!path.relative(root, target)) throw new Error("Refusing to remove the state root.");
+  const stat = await fs.lstat(target).catch((error) => { if (error.code === "ENOENT") return null; throw error; });
+  if (!stat) return;
+  if (stat.isSymbolicLink() || path.relative(target, await fs.realpath(target))) throw new Error(`Refusing to follow a linked cleanup target: ${name}`);
+  await fs.rm(target, { recursive: stat.isDirectory(), force: false, maxRetries: 3, retryDelay: 50 });
+}
+
 export function hashValue(value) {
   return createHash("sha256").update(JSON.stringify(value) ?? "undefined").digest("hex");
 }

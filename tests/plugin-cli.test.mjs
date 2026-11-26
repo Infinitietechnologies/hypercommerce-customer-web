@@ -232,10 +232,8 @@ if (process.env.PLUGIN_NEXT_SMOKE === "1") {
       await write(path.join(source, "src/Client.jsx"), '\'use client\'; import settings from "../config.json"; import {useState} from "react"; export default function Client() {const [count,setCount] = useState(0); return <button onClick={() => setCount(count + 1)}>Client plugin {count} {settings.label}</button>;}');
       f.config.commands["host.build"] = { executable: "node", args: [path.join(repository, "node_modules/next/dist/bin/next"), "build", "--webpack"], timeoutMs: 240_000, env: { NEXT_TELEMETRY_DISABLED: "1" } };
       await write(path.join(f.root, "plugin-host.json"), f.config);
-      await fs.cp(source, path.join(f.root, "plugins/sample"), { recursive: true });
-      assert.equal((await f.run("install-all", "--json")).status, "completed");
-      const registry = await f.run("status");
-      const result = { release: registry.latestRelease, directory: path.join(f.state, "releases", registry.latestRelease, "app") };
+      const result = await f.run("install", source);
+      assert.equal((await f.run("apply", "--release", result.release)).status, "applied");
       for (const file of ["src/plugin-api.js", "src/plugins/sample/config.json", "src/plugins/sample/src/Page.jsx"]) {
         assert.deepEqual(await fs.readFile(path.join(f.root, file)), await fs.readFile(path.join(result.directory, file)));
       }
@@ -266,7 +264,7 @@ if (process.env.PLUGIN_NEXT_SMOKE === "1") {
           assert.match(clientHtml, /Configured plugin/);
         } finally { await server.stop(); }
       }
-      await f.run("revert", "--json");
+      await f.run("undo", "--json");
       assert.equal(await fs.readFile(path.join(f.root, "src/plugin-api.js"), "utf8"), "// PLUGIN_API_EXPORTS\nexport const existingApi = true;\n");
     });
   }

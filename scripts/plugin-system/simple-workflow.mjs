@@ -249,7 +249,7 @@ export async function simpleWorkflow(host, action, options = {}, signal) {
     if (!options.target) progress(action === "install" ? "Discovering plugins and checking for changes" : "Checking installed plugins");
     const before = await readRegistry(host);
     const plan = await planOperation(host, action, before, options.target);
-    const changeOptions = { fromLocal: Boolean(options.target), onProgress: progress };
+    const changeOptions = { fromLocal: Boolean(options.target), localOnly: true, onProgress: progress };
     if (options.dryRun) return { ...outcome(action, plan, "planned"), message: `Preview: ${outcome(action, plan, "planned").message}`, ...(plan.needed ? { plan: await planChange(host, plan.operation, plan.targets, changeOptions) } : {}) };
     if (!plan.needed) return outcome(action, plan, "unchanged");
     const operation = {
