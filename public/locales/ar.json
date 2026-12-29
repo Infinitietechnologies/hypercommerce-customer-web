@@ -1,13 +1,77 @@
 {
-  "orderUpdates": {"adjustments":"تحديثات المنتج","deliveryQuantity":"التوصيل · الكمية: {{count}}","quantityProgress":"{{count}} من {{total}}"},
-  "orderTimeline": {"confirmed":"تم تأكيد الطلب","return_requested":"تم طلب الإرجاع","return_approved":"تمت الموافقة على الإرجاع","return_picked_up":"تم استلام المرتجع للشحن","return_received":"استلم البائع المرتجع","return_cancelled":"تم إلغاء طلب الإرجاع","return_declined":"تم رفض طلب الإرجاع","refunded":"تم إرسال المبلغ إلى المحفظة","preparing":"قيد التجهيز","shipped":"تم الشحن","delivered":"تم التسليم","cancelled":"ملغى","shipmentCancelled":"تم إلغاء الشحنة"},
-  "orderCancellation": {"quantity":"الكمية المراد إلغاؤها: {{count}}","hint":"سيتم إلغاء الوحدات المؤهلة لهذا المنتج فقط. الوحدات المشحونة لن تتغير."},
-  "orderAttachments": {"preview":"معاينة","open":"فتح أو تنزيل","pdfHint":"إذا لم تتوفر المعاينة، افتح الملف أو نزّله من الرابط أعلاه."},
-  "orderQuantities": {"ordered":"الكمية المطلوبة","cancelled":"ملغى","returnRequested":"مطلوب للإرجاع","returnReceived":"استلمها البائع مجدداً"},
-  "orderReturns": {"heading":"طلبات الإرجاع","request":"طلب إرجاع"},
-  "orderMoneySummary": {"heading":"ملخص الطلب","checkoutNote":"للطلب كاملاً كما تم تقديمه","currentNote":"للطلب كاملاً","total":"إجمالي الطلب","adjustments":"تعديلات الطلب","updatedTotal":"الإجمالي المحدّث","refunded":"المبالغ المستردة المرسلة","pending":"المبالغ المستردة المعلقة","platformFee":"رسوم المنصة","codFee":"رسوم الدفع عند الاستلام"},
-  "orderRefunds": {"heading":"تحديثات الاسترداد","initiated":"بدأ استرداد المبلغ","completed":"اكتمل الاسترداد","total":"إجمالي المبلغ المسترد","quantity":"الكمية: {{count}}","returnAmount":"مبلغ طلب الإرجاع","status":{"owed":"الاسترداد قيد الانتظار","issued":"مكتمل","failed":"يحتاج إلى متابعة"},"method":{"wallet":"المحفظة","gateway":"طريقة الدفع الأصلية","manual":"استرداد يدوي"}},
-  "paymentMethods": {"cashOnDelivery":"الدفع عند الاستلام","onlineProvider":"عبر الإنترنت ({{provider}})"},
+  "orderUpdates": {
+    "adjustments": "تحديثات المنتج",
+    "deliveryQuantity": "التوصيل · الكمية: {{count}}",
+    "quantityProgress": "{{count}} من {{total}}"
+  },
+  "orderTimeline": {
+    "confirmed": "تم تأكيد الطلب",
+    "return_requested": "تم طلب الإرجاع",
+    "return_approved": "تمت الموافقة على الإرجاع",
+    "return_picked_up": "تم استلام المرتجع للشحن",
+    "return_received": "استلم البائع المرتجع",
+    "return_cancelled": "تم إلغاء طلب الإرجاع",
+    "return_declined": "تم رفض طلب الإرجاع",
+    "refunded": "تم إرسال المبلغ إلى المحفظة",
+    "preparing": "قيد التجهيز",
+    "shipped": "تم الشحن",
+    "delivered": "تم التسليم",
+    "cancelled": "ملغى",
+    "shipmentCancelled": "تم إلغاء الشحنة"
+  },
+  "orderCancellation": {
+    "quantity": "الكمية المراد إلغاؤها: {{count}}",
+    "hint": "سيتم إلغاء الوحدات المؤهلة لهذا المنتج فقط. الوحدات المشحونة لن تتغير."
+  },
+  "orderAttachments": {
+    "preview": "معاينة",
+    "open": "فتح أو تنزيل",
+    "pdfHint": "إذا لم تتوفر المعاينة، افتح الملف أو نزّله من الرابط أعلاه."
+  },
+  "orderQuantities": {
+    "ordered": "الكمية المطلوبة",
+    "cancelled": "ملغى",
+    "returnRequested": "مطلوب للإرجاع",
+    "returnReceived": "استلمها البائع مجدداً"
+  },
+  "orderReturns": {
+    "heading": "طلبات الإرجاع",
+    "request": "طلب إرجاع"
+  },
+  "orderMoneySummary": {
+    "heading": "ملخص الطلب",
+    "checkoutNote": "للطلب كاملاً كما تم تقديمه",
+    "currentNote": "للطلب كاملاً",
+    "total": "إجمالي الطلب",
+    "adjustments": "تعديلات الطلب",
+    "updatedTotal": "الإجمالي المحدّث",
+    "refunded": "المبالغ المستردة المرسلة",
+    "pending": "المبالغ المستردة المعلقة",
+    "platformFee": "رسوم المنصة",
+    "codFee": "رسوم الدفع عند الاستلام"
+  },
+  "orderRefunds": {
+    "heading": "تحديثات الاسترداد",
+    "initiated": "بدأ استرداد المبلغ",
+    "completed": "اكتمل الاسترداد",
+    "total": "إجمالي المبلغ المسترد",
+    "quantity": "الكمية: {{count}}",
+    "returnAmount": "مبلغ طلب الإرجاع",
+    "status": {
+      "owed": "الاسترداد قيد الانتظار",
+      "issued": "مكتمل",
+      "failed": "يحتاج إلى متابعة"
+    },
+    "method": {
+      "wallet": "المحفظة",
+      "gateway": "طريقة الدفع الأصلية",
+      "manual": "استرداد يدوي"
+    }
+  },
+  "paymentMethods": {
+    "cashOnDelivery": "الدفع عند الاستلام",
+    "onlineProvider": "عبر الإنترنت ({{provider}})"
+  },
   "about_us": "معلومات عنا",
   "account": "الحساب",
   "add": "إضافة",
@@ -2580,5 +2644,30 @@
     "close": "إغلاق",
     "scroll_to_top": "العودة إلى الأعلى",
     "change_profile_photo": "تغيير صورة الملف الشخصي"
+  },
+  "shopperChat": {
+    "defaultTitle": "المساعد الذكي",
+    "welcome": "مرحباً! اسألني للعثور على المنتجات أو مقارنة الخيارات أو تضييق نطاق الفئات.",
+    "placeholder": "ابحث عن منتجات...",
+    "send": "إرسال",
+    "thinking": "جاري التفكير...",
+    "historyTitle": "سجل المحادثات",
+    "newChat": "محادثة جديدة",
+    "emptyHistory": "لا توجد محادثات سابقة بعد. ابدأ محادثة جديدة لطلب توصيات المنتجات.",
+    "untitled": "محادثة بدون عنوان",
+    "rename": "إعادة تسمية",
+    "delete": "حذف",
+    "confirmDelete": "حذف هذه المحادثة؟",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "back": "رجوع",
+    "close": "إغلاق",
+    "rateLimit": "رسائل كثيرة جداً. يرجى الانتظار لحظة والمحاولة مرة أخرى.",
+    "sendError": "تعذر الحصول على رد الآن.",
+    "refineError": "تعذر تصفية النتائج.",
+    "historyError": "فشل تحميل سجل المحادثات.",
+    "loadError": "فشل تحميل المحادثة.",
+    "renameError": "فشل إعادة تسمية المحادثة.",
+    "deleteError": "فشل حذف المحادثة."
   }
 }

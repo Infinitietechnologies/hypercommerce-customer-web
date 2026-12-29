@@ -9,6 +9,7 @@ import recentlyViewedSlice from "./slices/recentlyViewedSlice";
 
 import searchSlice from "./slices/searchSlice";
 import cartNoticeSlice from "./slices/cartNoticeSlice";
+import guestShopperChatSlice from "./slices/guestShopperChatSlice";
 import { createTransform } from "redux-persist";
 import { getCookie } from "@/lib/cookies";
 import type { AuthState } from "./slices/authSlice";
@@ -37,7 +38,7 @@ const persistConfig = {
   storage,
   // `cart` is a server mirror — always re-fetched, never rehydrated from disk.
   // `search` stays out deliberately so stale labels are not restored.
-  whitelist: ["auth", "offlineCart", "recentlyViewed"],
+  whitelist: ["auth", "offlineCart", "recentlyViewed", "guestShopperChat"],
   transforms: [stripAccessToken],
 };
 
@@ -46,6 +47,7 @@ const rootReducer = combineReducers({
   cart: cartSlice,
   cartNotice: cartNoticeSlice,
   checkout: checkoutSlice,
+  guestShopperChat: guestShopperChatSlice,
   offlineCart: offlineCartSlice,
   recentlyViewed: recentlyViewedSlice,
   search: searchSlice,

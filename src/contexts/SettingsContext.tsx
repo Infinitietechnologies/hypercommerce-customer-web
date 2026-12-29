@@ -13,6 +13,10 @@ import {
   MarketFormat,
 } from "@/types/ApiResponse";
 import type { HeaderSettings } from "@/types/header";
+import type {
+  AiIntegrationSettings,
+  ShopperChatbotSettings,
+} from "@/types/shopperChat";
 import { getSpecificSettings, getWebSettings } from "@/helpers/getters";
 import { formatCurrency } from "@/helpers/currency";
 import { staticLat, staticLng } from "@/config/constants";
@@ -45,6 +49,8 @@ type SettingsContextType = {
   defaultLocation: LatLng | null;
   demoMode: boolean;
   isWatchBuyEnabled: boolean;
+  aiIntegration: AiIntegrationSettings | null;
+  shopperChatbot: ShopperChatbotSettings | null;
 };
 
 const SettingsContext = createContext<SettingsContextType>({
@@ -67,6 +73,8 @@ const SettingsContext = createContext<SettingsContextType>({
   defaultLocation: null,
   demoMode: false,
   isWatchBuyEnabled: false,
+  aiIntegration: null,
+  shopperChatbot: null,
 });
 
 export const useSettings = () => useContext(SettingsContext);
@@ -129,6 +137,20 @@ export const SettingsProvider = ({
         )?.value as { enabled?: boolean } | undefined)
       : undefined;
     const isWatchBuyEnabled = watchBuySettings?.enabled === true;
+
+    const aiIntegration = Array.isArray(settings)
+      ? ((settings as { variable: string; value: unknown }[]).find(
+          (item) => item?.variable === "ai_integration",
+        )?.value as AiIntegrationSettings | undefined) ?? null
+      : null;
+
+    const topLevelChatbot = Array.isArray(settings)
+      ? ((settings as { variable: string; value: unknown }[]).find(
+          (item) => item?.variable === "shopper_chatbot",
+        )?.value as ShopperChatbotSettings | undefined) ?? null
+      : null;
+
+    const shopperChatbot = aiIntegration?.shopper_chatbot ?? topLevelChatbot;
     const isSingleVendor = systemVendorType === "single";
 
     // Active market currency (from settings.markets.current). settings re-fetches
@@ -181,6 +203,8 @@ export const SettingsProvider = ({
       isSingleVendor,
       demoMode,
       isWatchBuyEnabled,
+      aiIntegration,
+      shopperChatbot,
     };
   }, [settings]);
 

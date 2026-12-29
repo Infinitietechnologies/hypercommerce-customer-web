@@ -1,4 +1,8 @@
 import type { HomeNavbarAppearance } from "./home";
+import type {
+  AiIntegrationSettings,
+  ShopperChatbotSettings,
+} from "./shopperChat";
 
 export type VersionCheckData = {
   update_available: boolean;
@@ -23,6 +27,8 @@ export type Settings = Array<
   | { variable: "notification"; value: NotificationSettings }
   | { variable: "home_general_settings"; value: HomeGeneralSettings }
   | { variable: "advertisement"; value: AdvertisementSettings }
+  | { variable: "ai_integration"; value: AiIntegrationSettings }
+  | { variable: "shopper_chatbot"; value: ShopperChatbotSettings }
   | PluginSetting
 >;
 

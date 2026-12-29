@@ -51,6 +51,10 @@ const UpdateBanner = dynamic(
   () => import("@/components/custom/UpdateBanner").then(mod => mod.UpdateBanner),
   { ssr: false },
 );
+const ShopperChatWidget = dynamic(
+  () => import("@/features/shopper-chat/components/ShopperChatWidget"),
+  { ssr: false },
+);
 
 export default function DefaultLayout({
   children,
@@ -251,6 +255,7 @@ export default function DefaultLayout({
                 </main>
                 {showHeaderFooter && !isWatchBuyRoute ? <Footer /> : null}
                 {showHeaderFooter && !isWatchBuyRoute ? <ScrollToTopButton /> : null}
+                {showHeaderFooter && !isWatchBuyRoute ? <ShopperChatWidget /> : null}
                 {showHeaderFooter ? <BottomNavigation /> : null}
                 <CookieConsent />
                 <RemovedItemsModal />
