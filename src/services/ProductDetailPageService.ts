@@ -30,6 +30,7 @@ const asProduct = (data: unknown): Product | null =>
 export interface ProductDetailPageData {
   initialProduct: Product | null; // replace `any` with your Product type
   initialSimilarProducts: Product[]; // replace `any` with your Product type
+  initialAiRecommendations: Product[];
   initialSettings: Settings | null; // replace `any` with your Settings type
   initialReviews: ProductReviews | null;
   errors: {
@@ -110,6 +111,11 @@ export async function fetchProductDetailPageData(
     initialSimilarProducts:
       similarProductsResult.status === "fulfilled"
         ? (similarProductsResult.value.data?.data ?? [])
+        : [],
+
+    initialAiRecommendations:
+      similarProductsResult.status === "fulfilled"
+        ? (similarProductsResult.value.data?.ai_recommendation ?? [])
         : [],
 
     initialSettings:

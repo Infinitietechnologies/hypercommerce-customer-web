@@ -23,6 +23,7 @@ const ProductModal = dynamic(() => import("@/components/Modals/ProductModal"), {
 interface ProductPageProps {
   initialProduct: Product;
   initialSimilarProducts: Product[];
+  initialAiRecommendations?: Product[];
   isLoading: boolean;
   isSimilarProductsLoading: boolean;
   initialReviews?: ProductReviews | null;
@@ -31,6 +32,7 @@ interface ProductPageProps {
 const ProductDetailPageView: FC<ProductPageProps> = ({
   initialProduct,
   initialSimilarProducts,
+  initialAiRecommendations = [],
   isLoading,
   isSimilarProductsLoading,
   initialReviews,
@@ -183,6 +185,16 @@ const ProductDetailPageView: FC<ProductPageProps> = ({
           )}
         </div>
       </section>
+
+      {initialAiRecommendations.length > 0 && (
+        <section id="ai-recommendations-section" className="rd-fade">
+          <SimilarProductsSection
+            initialSimilarProducts={initialAiRecommendations}
+            isLoading={isSimilarProductsLoading}
+            title={t("aiRecommendations")}
+          />
+        </section>
+      )}
 
       <section id="similar-product-section" className="rd-fade">
         <SimilarProductsSection

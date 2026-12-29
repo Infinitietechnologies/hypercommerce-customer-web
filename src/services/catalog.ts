@@ -126,7 +126,16 @@ export const getProducts = async (
     attribute_values?: string;
     market?: string;
   } = {},
-): Promise<PaginatedResponse<Product[], { keywords: string[] }>> => {
+): Promise<
+  PaginatedResponse<
+    Product[],
+    {
+      keywords: string[];
+      ai_recommendation?: Product[];
+      ai_recommendation_pending?: boolean;
+    }
+  >
+> => {
   try {
     // Market product listing (full products + variants + keywords).
     // NOTE: /products/search is a legacy zone autocomplete (no variants) —

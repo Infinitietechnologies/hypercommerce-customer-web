@@ -35,6 +35,7 @@ export interface ProductPageProps {
   initialProduct?: Product;
   initialSettings?: Settings | null;
   initialSimilarProducts?: Product[];
+  initialAiRecommendations?: Product[];
   initialReviews?: ProductReviews | null;
   slug?: string;
   error?: string;
@@ -55,7 +56,7 @@ const fetcher = async (slug: string) => {
   return res.data;
 };
 
-// SWR fetcher for similar products
+// SWR fetcher for similar products & AI recommendations (single API call)
 const similarProductsFetcher = async (slug: string) => {
   const res = await getProducts({
     exclude_product: slug,
@@ -67,12 +68,16 @@ const similarProductsFetcher = async (slug: string) => {
     console.error(res.message || "Failed to fetch similar products");
   }
 
-  return res.data?.data || [];
+  return {
+    similarProducts: res.data?.data || [],
+    aiRecommendations: res.data?.ai_recommendation || [],
+  };
 };
 
 const ProductPage: NextPageWithLayout<ProductPageProps> = ({
   initialProduct,
   initialSimilarProducts,
+  initialAiRecommendations,
   initialReviews,
   initialSettings,
   slug,
@@ -98,14 +103,19 @@ const ProductPage: NextPageWithLayout<ProductPageProps> = ({
   );
 
   const {
-    data: similarProducts,
+    data: similarProductsData,
     isLoading: isSimilarProductsLoading,
     mutate: refetchSimilarProducts,
   } = useSWR(
     productSlug ? `/similar-products/${productSlug}` : null,
     () => similarProductsFetcher(productSlug!),
     {
-      fallbackData: isSSR() ? initialSimilarProducts : undefined,
+      fallbackData: isSSR()
+        ? {
+            similarProducts: initialSimilarProducts || [],
+            aiRecommendations: initialAiRecommendations || [],
+          }
+        : undefined,
       revalidateOnFocus: false,
       revalidateOnMount: !isSSR(),
     },
@@ -312,7 +322,10 @@ const ProductPage: NextPageWithLayout<ProductPageProps> = ({
         ) : (
           <ProductDetailPageView
             initialProduct={product!}
-            initialSimilarProducts={similarProducts || []}
+            initialSimilarProducts={similarProductsData?.similarProducts || []}
+            initialAiRecommendations={
+              similarProductsData?.aiRecommendations || []
+            }
             isLoading={isLoading}
             isSimilarProductsLoading={isSimilarProductsLoading}
             initialReviews={initialReviews ?? null}
