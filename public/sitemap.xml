@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap><loc>https://localhost:3000/sitemaps/core-1.xml</loc><lastmod>2026-11-25T08:08:59.714Z</lastmod></sitemap>
-  <sitemap><loc>https://localhost:3000/sitemaps/collections-1.xml</loc><lastmod>2026-11-25T08:08:59.714Z</lastmod></sitemap>
-  <sitemap><loc>https://localhost:3000/sitemaps/products-1.xml</loc><lastmod>2026-11-25T08:08:59.714Z</lastmod></sitemap>
-  <sitemap><loc>https://localhost:3000/sitemaps/images-1.xml</loc><lastmod>2026-11-25T08:08:59.714Z</lastmod></sitemap>
-  <sitemap><loc>https://localhost:3000/sitemaps/videos-1.xml</loc><lastmod>2026-11-25T08:08:59.714Z</lastmod></sitemap>
+  <sitemap><loc>https://your-storefront-domain.com/sitemaps/core-1.xml</loc><lastmod>2026-12-30T05:33:44.461Z</lastmod></sitemap>
+  <sitemap><loc>https://your-storefront-domain.com/sitemaps/collections-1.xml</loc><lastmod>2026-12-30T05:33:44.461Z</lastmod></sitemap>
+  <sitemap><loc>https://your-storefront-domain.com/sitemaps/products-1.xml</loc><lastmod>2026-12-30T05:33:44.461Z</lastmod></sitemap>
+  <sitemap><loc>https://your-storefront-domain.com/sitemaps/images-1.xml</loc><lastmod>2026-12-30T05:33:44.461Z</lastmod></sitemap>
+  <sitemap><loc>https://your-storefront-domain.com/sitemaps/videos-1.xml</loc><lastmod>2026-12-30T05:33:44.461Z</lastmod></sitemap>
 </sitemapindex>

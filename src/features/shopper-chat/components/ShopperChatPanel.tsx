@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, History, Plus, Send, X } from "lucide-react";
+import {
+  ArrowLeft,
+  History,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  Send,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Spinner } from "@/components/ui";
 import type {
@@ -57,6 +65,7 @@ export const ShopperChatPanel: React.FC<ShopperChatPanelProps> = ({
 }) => {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
+  const [isMaximized, setIsMaximized] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -72,12 +81,27 @@ export const ShopperChatPanel: React.FC<ShopperChatPanelProps> = ({
     setInput("");
   };
 
+  const chatGradientClass =
+    "bg-gradient-to-br from-content1 via-primary/5 to-primary/15 dark:from-content1 dark:via-primary/5 dark:to-primary/20";
+
   return (
-    <div
-      role="dialog"
-      aria-label={title}
-      className="fixed inset-0 md:inset-auto md:bottom-6 md:right-6 z-50 md:w-[400px] md:h-[600px] md:max-h-[82vh] flex flex-col bg-content1 md:rounded-2xl md:border md:border-divider shadow-2xl overflow-hidden"
-    >
+    <>
+      {isMaximized && (
+        <div
+          aria-hidden="true"
+          onClick={() => setIsMaximized(false)}
+          className="hidden md:block fixed inset-0 z-49 bg-black/40 backdrop-blur-xs"
+        />
+      )}
+      <div
+        role="dialog"
+        aria-label={title}
+        className={`fixed inset-0 md:inset-auto z-50 flex flex-col bg-content1 md:rounded-2xl md:border md:border-divider shadow-2xl overflow-hidden transition-all duration-200 ${
+          isMaximized
+            ? "md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[760px] md:max-w-[90vw] md:h-[680px] md:max-h-[88vh]"
+            : "md:bottom-6 md:right-6 md:w-[400px] md:h-[600px] md:max-h-[82vh]"
+        }`}
+      >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-divider bg-content2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -133,31 +157,51 @@ export const ShopperChatPanel: React.FC<ShopperChatPanelProps> = ({
             isIconOnly
             size="sm"
             variant="light"
-            aria-label={t("shopperChat.close", "Close")}
+            aria-label={
+              isMaximized
+                ? t("shopperChat.restore", "Restore")
+                : t("shopperChat.maximize", "Maximize")
+            }
+            onPress={() => setIsMaximized((prev) => !prev)}
+            className="hidden md:inline-flex w-8 h-8 min-w-8"
+          >
+            {isMaximized ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
+          </Button>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="light"
+            aria-label={t("shopperChat.minimize", "Minimize")}
             onPress={onClose}
             className="w-8 h-8 min-w-8"
           >
-            <X className="w-4 h-4" />
+            <Minus className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
       {/* Body */}
       {view === "history" ? (
-        <ShopperChatHistory
-          conversations={conversations}
-          activeConversationId={activeConversationId}
-          isLoading={isLoadingHistory}
-          onSelect={onSelectConversation}
-          onNewChat={onNewChat}
-          onRename={onRenameConversation}
-          onDelete={onDeleteConversation}
-        />
+        <div className={`flex-1 flex flex-col min-h-0 ${chatGradientClass}`}>
+          <ShopperChatHistory
+            conversations={conversations}
+            activeConversationId={activeConversationId}
+            isLoading={isLoadingHistory}
+            onSelect={onSelectConversation}
+            onNewChat={onNewChat}
+            onRename={onRenameConversation}
+            onDelete={onDeleteConversation}
+          />
+        </div>
       ) : (
         <>
           <div
             ref={scrollRef}
-            className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 bg-background"
+            className={`flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 ${chatGradientClass}`}
           >
             {isLoadingConversation ? (
               <div className="flex items-center justify-center py-10">
@@ -239,6 +283,7 @@ export const ShopperChatPanel: React.FC<ShopperChatPanelProps> = ({
           </form>
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 };
