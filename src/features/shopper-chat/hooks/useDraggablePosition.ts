@@ -201,6 +201,25 @@ export function useDraggablePosition({
     return false;
   };
 
+  const syncPosition = useCallback(
+    (next: Position) => {
+      const clamped = clampPosition(
+        next.x,
+        next.y,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        margin,
+      );
+      updatePosition(clamped);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(clamped));
+      } catch {
+        // Ignore storage errors.
+      }
+    },
+    [margin, storageKey, updatePosition],
+  );
+
   return {
     elementRef,
     position,
@@ -212,5 +231,6 @@ export function useDraggablePosition({
       onPointerCancel: finishDrag,
     },
     consumeDragClick,
+    syncPosition,
   };
 }

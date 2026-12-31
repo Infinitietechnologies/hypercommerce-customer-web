@@ -5,6 +5,9 @@ export interface ShopperChatbotSettings {
   title: string;
   avatar_style: "brand" | string;
   avatar_url: string | null;
+  starter_prompts?: string[];
+  icon_color?: string | null;
+  background?: string | null;
 }
 
 export interface AiIntegrationSettings {

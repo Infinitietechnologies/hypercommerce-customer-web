@@ -29,11 +29,12 @@ export const ShopperChatAvatar: React.FC<ShopperChatAvatarProps> = ({
       <Image
         src={resolvedUrl}
         alt={shopperChatbot?.title || "AI Assistant"}
+        draggable={false}
         radius="full"
-        className={`${sizeClass} object-contain p-0.5 bg-content1`}
+        className={`${sizeClass} object-contain p-0.5 bg-content1 pointer-events-none select-none`}
         classNames={{
-          wrapper: `${sizeClass} rounded-full border border-divider bg-content1 overflow-hidden shrink-0`,
-          img: `${sizeClass} object-contain p-0.5`,
+          wrapper: `${sizeClass} rounded-full border border-divider bg-content1 overflow-hidden shrink-0 pointer-events-none`,
+          img: `${sizeClass} object-contain p-0.5 pointer-events-none select-none`,
         }}
       />
     );
@@ -41,6 +42,14 @@ export const ShopperChatAvatar: React.FC<ShopperChatAvatarProps> = ({
 
   return (
     <span
+      style={{
+        ...(shopperChatbot?.background
+          ? { backgroundColor: shopperChatbot.background }
+          : {}),
+        ...(shopperChatbot?.icon_color
+          ? { color: shopperChatbot.icon_color }
+          : {}),
+      }}
       className={`${sizeClass} rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0`}
     >
       <Sparkles className={iconClass} />

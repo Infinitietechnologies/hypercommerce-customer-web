@@ -23,6 +23,7 @@ const ShopperChatWidget: React.FC = () => {
     isDragging,
     handlers: dragHandlers,
     consumeDragClick,
+    syncPosition: syncLauncherPos,
   } = useDraggablePosition({ storageKey: LAUNCHER_POS_STORAGE_KEY });
 
   useEffect(() => {
@@ -73,20 +74,26 @@ const ShopperChatWidget: React.FC = () => {
           onClick={handleLauncherClick}
           {...dragHandlers}
           aria-label={title}
-          style={
-            launcherPos
+          style={{
+            ...(launcherPos
               ? { left: launcherPos.x, top: launcherPos.y }
-              : undefined
-          }
+              : {}),
+            ...(shopperChatbot.background
+              ? { backgroundColor: shopperChatbot.background }
+              : {}),
+            ...(shopperChatbot.icon_color
+              ? { color: shopperChatbot.icon_color }
+              : {}),
+          }}
           className={`fixed z-40 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center select-none touch-none overflow-hidden transition-[width,padding,transform,box-shadow] duration-300 ease-in-out ${
             launcherPos ? "" : "bottom-20 right-2 sm:right-6"
-          } ${isCompact ? "w-12 justify-center px-0" : "px-3.5 gap-2"} ${
+          } ${isCompact ? "w-12 justify-center p-1" : "px-3 gap-2"} ${
             isDragging
               ? "scale-105 cursor-grabbing shadow-xl"
               : "cursor-grab hover:scale-105"
           }`}
         >
-          <ShopperChatAvatar size="sm" />
+          <ShopperChatAvatar size="md" />
           <span
             className={`text-xs font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
               isCompact ? "max-w-0 opacity-0" : "max-w-[180px] opacity-100"
@@ -100,6 +107,11 @@ const ShopperChatWidget: React.FC = () => {
       {isOpen && (
         <ShopperChatPanel
           title={title}
+          starterPrompts={shopperChatbot.starter_prompts ?? []}
+          iconColor={shopperChatbot.icon_color ?? undefined}
+          background={shopperChatbot.background ?? undefined}
+          launcherPos={launcherPos}
+          onPanelMove={syncLauncherPos}
           view={view}
           messages={messages}
           activeConversationId={activeConversationId}

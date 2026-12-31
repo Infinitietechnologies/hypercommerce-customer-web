@@ -2112,7 +2112,7 @@
     "recaptcha_error_title": "reCAPTCHA Error",
     "signup_error_title": "Sign-up Error"
   },
-  "aiRecommendations": "AI Recommendations",
+  "aiRecommendations": "AI Recommendations for you",
   "similarProducts": "Similar Products",
   "sku": "SKU",
   "soldBy": "Sold By",
@@ -2649,6 +2649,8 @@
   "shopperChat": {
     "defaultTitle": "AI Assistant",
     "welcome": "Hi! Ask me to find products, compare options, or narrow down categories.",
+    "emptyHeading": "What are you shopping for?",
+    "emptySubtitle": "Describe what you're looking for, set a budget or compare products from our catalog.",
     "placeholder": "Ask for products...",
     "send": "Send",
     "thinking": "Thinking...",
