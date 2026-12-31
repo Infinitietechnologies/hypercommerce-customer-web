@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import type { GetServerSideProps } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/router";
 
 import DynamicSEO from "@/SEO/DynamicSEO";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, Spinner } from "@/components/ui";
 import { getAccessTokenFromContext } from "@/helpers/auth";
 import { getMarketFromContext } from "@/helpers/functionalHelpers";
 import { getWebSettings, isSSR } from "@/helpers/getters";
@@ -16,7 +18,7 @@ import type { NextPageWithLayout } from "@/types";
 import { loadTranslations } from "../../../i18n";
 
 interface WatchBuyReelPageProps {
-  initialReel: WatchBuyReel;
+  initialReel?: WatchBuyReel | null;
   initialSettings?: Settings | null;
 }
 
@@ -35,17 +37,65 @@ const WatchBuyReelPage: NextPageWithLayout<WatchBuyReelPageProps> = ({
   initialReel,
   initialSettings,
 }) => {
+  const router = useRouter();
+  const [clientReel, setClientReel] = useState<WatchBuyReel | null>(
+    initialReel ?? null,
+  );
+  const [isLoading, setIsLoading] = useState(!initialReel);
+
+  const routeSlug =
+    typeof router.query.slug === "string" ? router.query.slug : "";
+
+  useEffect(() => {
+    if (initialReel || !router.isReady || !routeSlug) return;
+    let cancelled = false;
+    getWatchBuyReels({ per_page: 10, slug: routeSlug })
+      .then((res) => {
+        if (cancelled) return;
+        const found = res.data?.items.find((item) => item.slug === routeSlug);
+        setClientReel(found ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setClientReel(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialReel, router.isReady, routeSlug]);
+
+  const reel = initialReel ?? clientReel;
+
+  if (!reel) {
+    return (
+      <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 py-12 text-center">
+        {isLoading ? (
+          <Spinner size="lg" />
+        ) : (
+          <>
+            <p className="text-foreground/70">Video not found.</p>
+            <Button as={Link} href="/watch-and-buy/" color="primary">
+              Explore Watch & Buy
+            </Button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   const title =
-    initialReel.caption?.trim() ||
-    `Watch & Buy with ${initialReel.profile.username}`;
+    reel.caption?.trim() ||
+    `Watch & Buy with ${reel.profile.username}`;
   const description =
-    initialReel.caption?.trim() ||
-    `Watch this shoppable video from ${initialReel.profile.username} and explore the featured products.`;
-  const canonical = `/watch-and-buy/${initialReel.slug}`;
+    reel.caption?.trim() ||
+    `Watch this shoppable video from ${reel.profile.username} and explore the featured products.`;
+  const canonical = `/watch-and-buy/${reel.slug}`;
   const seoBaseUrl = initialSettings
     ? getWebSettings(initialSettings)?.customerWebUrl
     : undefined;
-  const schema = generateVideoSchema(initialReel, seoBaseUrl);
+  const schema = generateVideoSchema(reel, seoBaseUrl);
   const breadcrumbs = generateBreadcrumbSchema(
     [
       { name: "Home", url: "/" },
@@ -64,14 +114,14 @@ const WatchBuyReelPage: NextPageWithLayout<WatchBuyReelPageProps> = ({
         ogType="video.other"
         ogTitle={title}
         ogDescription={description}
-        ogImage={initialReel.cover_url || undefined}
+        ogImage={reel.cover_url || undefined}
         ogImageAlt={title}
         twitterTitle={title}
         twitterDescription={description}
-        twitterImage={initialReel.cover_url || undefined}
-        videoUrl={initialReel.video_url}
-        videoWidth={initialReel.width || undefined}
-        videoHeight={initialReel.height || undefined}
+        twitterImage={reel.cover_url || undefined}
+        videoUrl={reel.video_url}
+        videoWidth={reel.width || undefined}
+        videoHeight={reel.height || undefined}
         videoType="video/mp4"
         jsonLd={[schema, breadcrumbs]}
       />
@@ -86,9 +136,9 @@ const WatchBuyReelPage: NextPageWithLayout<WatchBuyReelPageProps> = ({
               controls
               playsInline
               preload="metadata"
-              poster={initialReel.cover_url || undefined}
+              poster={reel.cover_url || undefined}
             >
-              <source src={initialReel.video_url} type="video/mp4" />
+              <source src={reel.video_url} type="video/mp4" />
             </video>
           </div>
         </div>
@@ -96,7 +146,7 @@ const WatchBuyReelPage: NextPageWithLayout<WatchBuyReelPageProps> = ({
         <div className="flex flex-col gap-4">
           <header>
             <p className="text-sm font-semibold text-primary">
-              @{initialReel.profile.username}
+              @{reel.profile.username}
             </p>
             <h1 className="mt-1 text-2xl font-bold text-foreground">{title}</h1>
             <p className="mt-2 text-sm leading-6 text-foreground/65">
@@ -104,12 +154,12 @@ const WatchBuyReelPage: NextPageWithLayout<WatchBuyReelPageProps> = ({
             </p>
           </header>
 
-          {initialReel.products.length > 0 && (
+          {reel.products.length > 0 && (
             <section aria-labelledby="featured-products" className="space-y-3">
               <h2 id="featured-products" className="text-lg font-bold">
                 Featured products
               </h2>
-              {initialReel.products.map((product) => (
+              {reel.products.map((product) => (
                 <Card
                   key={`${product.product_id}-${product.variant_id}`}
                   className="p-3"

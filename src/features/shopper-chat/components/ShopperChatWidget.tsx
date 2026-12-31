@@ -1,17 +1,36 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui";
 import { useSettings } from "@/contexts/SettingsContext";
 import type { RootState } from "@/lib/redux/store";
+import { useDraggablePosition } from "../hooks/useDraggablePosition";
 import { useShopperChat } from "../hooks/useShopperChat";
 import { ShopperChatAvatar } from "./ShopperChatAvatar";
 import { ShopperChatPanel } from "./ShopperChatPanel";
+
+const MORPH_DELAY_MS = 3500;
+const LAUNCHER_POS_STORAGE_KEY = "shopper_chat_launcher_pos";
 
 const ShopperChatWidget: React.FC = () => {
   const { t } = useTranslation();
   const { aiIntegration, shopperChatbot } = useSettings();
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
+  const [isCompact, setIsCompact] = useState(false);
+
+  const {
+    elementRef: launcherRef,
+    position: launcherPos,
+    isDragging,
+    handlers: dragHandlers,
+    consumeDragClick,
+  } = useDraggablePosition({ storageKey: LAUNCHER_POS_STORAGE_KEY });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsCompact(true);
+    }, MORPH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const {
     isOpen,
@@ -40,19 +59,42 @@ const ShopperChatWidget: React.FC = () => {
   const title =
     shopperChatbot.title || t("shopperChat.defaultTitle", "AI Assistant");
 
+  const handleLauncherClick = () => {
+    if (consumeDragClick()) return;
+    setIsOpen(true);
+  };
+
   return (
     <>
       {!isOpen && (
-        <Button
-          onPress={() => setIsOpen(true)}
+        <button
+          ref={launcherRef}
+          type="button"
+          onClick={handleLauncherClick}
+          {...dragHandlers}
           aria-label={title}
-          radius="full"
-          color="primary"
-          className="fixed bottom-20 md:bottom-20 right-2 sm:right-6 z-40 shadow-lg h-12 px-3.5 gap-2 hover:scale-105 transition-transform"
+          style={
+            launcherPos
+              ? { left: launcherPos.x, top: launcherPos.y }
+              : undefined
+          }
+          className={`fixed z-40 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center select-none touch-none overflow-hidden transition-[width,padding,transform,box-shadow] duration-300 ease-in-out ${
+            launcherPos ? "" : "bottom-20 right-2 sm:right-6"
+          } ${isCompact ? "w-12 justify-center px-0" : "px-3.5 gap-2"} ${
+            isDragging
+              ? "scale-105 cursor-grabbing shadow-xl"
+              : "cursor-grab hover:scale-105"
+          }`}
         >
           <ShopperChatAvatar size="sm" />
-          <span className="hidden sm:inline text-xs font-medium">{title}</span>
-        </Button>
+          <span
+            className={`text-xs font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
+              isCompact ? "max-w-0 opacity-0" : "max-w-[180px] opacity-100"
+            }`}
+          >
+            {title}
+          </span>
+        </button>
       )}
 
       {isOpen && (

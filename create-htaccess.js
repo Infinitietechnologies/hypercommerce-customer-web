@@ -80,6 +80,15 @@ function generateHtaccess() {
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^share/products/([^/]+)/?$ share/products/[slug]/index.html [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^home/sections/([^/]+)/?$ home/sections/[id]/index.html [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^payment/([^/]+)/?$ payment/[slug]/index.html [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^watch-and-buy/([^/]+)/?$ watch-and-buy/[slug]/index.html [L]
     
     # If the request is not for a valid directory
     RewriteCond %{REQUEST_FILENAME} !-d
